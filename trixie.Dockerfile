@@ -30,7 +30,7 @@ RUN install-php-extensions \
 # instead of PECL, so the build does not depend on pecl.php.net. PIE is only mounted, not kept in the image.
 ARG EXCIMER_VERSION=1.2.7
 ARG PHPREDIS_VERSION=6.3.0
-ARG MONGODB_VERSION=2.5.5
+ARG MONGODB_VERSION=2.5.11
 RUN --mount=from=ghcr.io/php/pie:1.5.2-bin,source=/pie,target=/usr/local/bin/pie \
     --mount=target=/var/lib/apt/lists,type=cache,sharing=locked \
     --mount=target=/var/cache/apt,type=cache,sharing=locked \
