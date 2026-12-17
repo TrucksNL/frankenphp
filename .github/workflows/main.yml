@@ -11,7 +11,7 @@ on:
 
 env:
   GHCR_REPO: ghcr.io/trucksnl/frankenphp
-  PHP_VERSIONS: '["8.3", "8.4", "8.5"]'
+  PHP_VERSIONS: '["8.4", "8.5"]'
   FRANKENPHP_VERSIONS: '["1.13"]'
   OS_FLAVOURS: '["alpine","trixie"]'
 
@@ -256,6 +256,25 @@ jobs:
             -t ${{ env.GHCR_REPO }}:${{ matrix.frankenphp-version }}-php${{ matrix.php-version }}-${{ matrix.os-flavour }} \
             ${{ env.GHCR_REPO }}:${{ matrix.frankenphp-version }}-php${{ matrix.php-version }}-${{ matrix.os-flavour }}-v${{ github.run_number }}
 
+      - name: Tag with exact PHP version
+        env:
+          IMAGE: ${{ env.GHCR_REPO }}:${{ matrix.frankenphp-version }}-php${{ matrix.php-version }}-${{ matrix.os-flavour }}
+        run: |
+          # Ask the image itself, so the tag can never disagree with what is inside
+          php_version="$(docker run --rm --entrypoint php "$IMAGE" -r 'echo PHP_VERSION;')"
+          echo "Exact PHP version: $php_version"
+          case "$php_version" in
+            ${{ matrix.php-version }}.*) ;;
+            *) echo "PHP $php_version does not match ${{ matrix.php-version }}"; exit 1 ;;
+          esac
+
+          # e.g. 1.13-php8.4.5-trixie (rolling tag stays 1.13-php8.4-trixie)
+          docker buildx imagetools create \
+            -t "${{ env.GHCR_REPO }}:${{ matrix.frankenphp-version }}-php${php_version}-${{ matrix.os-flavour }}" \
+            "$IMAGE"
+
+          echo "- \`$IMAGE\`: PHP \`$php_version\`" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Inspect final images
         run: |
           docker buildx imagetools inspect ${{ env.GHCR_REPO }}:${{ matrix.frankenphp-version }}-php${{ matrix.php-version }}-${{ matrix.os-flavour }}
@@ -322,6 +341,24 @@ jobs:
           docker run --rm --entrypoint sh \
             ${{ env.GHCR_REPO }}:${{ env.IMAGE_TAG }}-v${{ github.run_number }}-build \
             -c 'git --version && ssh -V && composer --version && test "$(id -un)" = www-data && ssh-keygen -F ssh.bitbucket.org -f /etc/ssh/ssh_known_hosts'
+
+      - name: Tag with exact PHP version
+        if: github.event_name != 'pull_request'
+        run: |
+          php_version="$(docker run --rm --entrypoint php \
+            ${{ env.GHCR_REPO }}:${{ env.IMAGE_TAG }}-v${{ github.run_number }}-build -r 'echo PHP_VERSION;')"
+          echo "Exact PHP version: $php_version"
+          case "$php_version" in
+            ${{ matrix.php-version }}.*) ;;
+            *) echo "PHP $php_version does not match ${{ matrix.php-version }}"; exit 1 ;;
+          esac
+
+          # e.g. 1.13-php8.4.5-trixie-build
+          docker buildx imagetools create \
+            -t "${{ env.GHCR_REPO }}:${{ matrix.frankenphp-version }}-php${php_version}-${{ matrix.os-flavour }}-build" \
+            ${{ env.GHCR_REPO }}:${{ env.IMAGE_TAG }}-build
+
+          echo "- \`${{ env.GHCR_REPO }}:${{ env.IMAGE_TAG }}-build\`: PHP \`$php_version\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Inspect image
         run: |

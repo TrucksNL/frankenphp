@@ -5,6 +5,9 @@ ENV FRANKENPHP_CONFIG="worker /app/public/index.php"
 # We put our apps behind an HTTPS load balancer, so all internal traffic is HTTP port 8080
 ENV SERVER_NAME=:8080
 
+# Exact PHP version (including patch), inherited from the PHP_VERSION env var of the base image.
+LABEL io.trucksnl.php-version="${PHP_VERSION}"
+
 RUN apk add --no-cache \
     acl \
     file \
@@ -24,7 +27,7 @@ RUN install-php-extensions \
 # instead of PECL, so the build does not depend on pecl.php.net. PIE is only mounted, not kept in the image.
 ARG EXCIMER_VERSION=1.2.7
 ARG PHPREDIS_VERSION=6.3.0
-ARG MONGODB_VERSION=2.5.5
+ARG MONGODB_VERSION=2.5.11
 RUN --mount=from=ghcr.io/php/pie:1.5.2-bin,source=/pie,target=/usr/local/bin/pie \
     set -eux; \
     apk add --no-cache libsasl libssl3 snappy zlib zstd-libs; \
