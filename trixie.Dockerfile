@@ -5,6 +5,9 @@ ENV FRANKENPHP_CONFIG="worker /app/public/index.php"
 # We put our apps behind an HTTPS load balancer, so all internal traffic is HTTP port 8080
 ENV SERVER_NAME=:8080
 
+# Exact PHP version (including patch), inherited from the PHP_VERSION env var of the base image.
+LABEL io.trucksnl.php-version="${PHP_VERSION}"
+
 RUN --mount=target=/var/lib/apt/lists,type=cache,sharing=locked \
     --mount=target=/var/cache/apt,type=cache,sharing=locked \
     apt-get update \
